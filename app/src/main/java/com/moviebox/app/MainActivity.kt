@@ -2549,12 +2549,10 @@ fun DetailScreen(movie0: Movie, initialSeason: Int = 0, initialEpisode: Int = 0,
         val shortId = if (movie.id.startsWith("tmdb") && numeric.isNotEmpty() &&
             numeric.all { it.isDigit() })
             (if (movie.isTv) "s" else "m") + numeric else movie.id
-        // لینک اینترنتی قابل کلیک؛ صفحه واسط برنامه را باز می‌کند یا به دانلود می‌رود
-        val webLink = "https://frameapp.cv/t.html?t=" +
-            java.net.URLEncoder.encode(shortId, "UTF-8") +
-            "&n=" + java.net.URLEncoder.encode(movie.title, "UTF-8") +
-            (if (movie.year > 0) "&y=" + movie.year else "") +
-            (if (movie.rating > 0) "&r=" + String.format("%.1f", movie.rating) else "")
+        // لینک کوتاه و تمیز اشتراک؛ عنوان و سال در متن می‌مانند، نه داخل نشانی.
+        // صفحه واسط برنامه را باز می‌کند یا به دانلود می‌رود.
+        val webLink = "https://frameapp.cv/t/" +
+            java.net.URLEncoder.encode(shortId, "UTF-8")
         val shareText = buildString {
             append(movie.title)
             if (movie.year > 0) append(" (${movie.year})")
@@ -2562,7 +2560,7 @@ fun DetailScreen(movie0: Movie, initialSeason: Int = 0, initialEpisode: Int = 0,
             if (movie.rating > 0) append("امتیاز: " + String.format("%.1f", movie.rating) + "/10\n")
             append("تماشا در فریم: ").append(webLink).append("\n")
             append("برای دریافت اپ فریم از لینک زیر استفاده نمایید:\n")
-            append("https://github.com/mahd3v/Frame/releases/latest")
+            append("https://frameapp.cv/download.html")
         }
         fun sendTo(pkg: String?) {
             val send = Intent(Intent.ACTION_SEND).apply {
