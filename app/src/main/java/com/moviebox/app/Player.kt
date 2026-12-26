@@ -860,7 +860,11 @@ private fun PlayerScreenContent(req: PlayReq, onBack: () -> Unit, onEnded: () ->
                             val downAt = down.uptimeMillis
                             val start = down.position
                             var dragging = false
-                            var lastY = start.y
+                            // مبدأ ژست در لحظه شروع درگ قفل می‌شود؛ مقدار از فاصله کلی
+                            // دست حساب می‌شود، نه جمع افزایش‌های کوچک هر رویداد، تا حرکت
+                            // ریز دقیق و بدون پرش/گیجی باشد.
+                            var dragStartY = start.y
+                            var dragStartValue = 0f
                             var up = false
                             var upAt = downAt
                             while (true) {
@@ -868,25 +872,37 @@ private fun PlayerScreenContent(req: PlayReq, onBack: () -> Unit, onEnded: () ->
                                 val change = event.changes.firstOrNull { it.id == down.id }
                                     ?: break
                                 if (change.changedToUp()) { up = true; upAt = change.uptimeMillis; break }
-                                val dy = change.position.y - lastY
                                 val totalDy = change.position.y - start.y
                                 val totalDx = change.position.x - start.x
                                 if (!dragging &&
                                     kotlin.math.abs(totalDy) > viewConfiguration.touchSlop &&
-                                    kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) &&
+                                    // حرکت باید آشکارا عمودی باشد تا با لمس/دابل‌تپ قاطی نشود
+                                    kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.35f &&
                                     (start.x < size.width * 0.18f || start.x > size.width * 0.82f)) {
                                     dragging = true
+                                    dragStartY = change.position.y
+                                    dragStartValue = if (start.x < size.width / 2) {
+                                        val b = activity?.window?.attributes?.screenBrightness ?: -1f
+                                        if (b < 0f) 0.5f else b
+                                    } else {
+                                        val am = ctx.getSystemService(Context.AUDIO_SERVICE)
+                                            as AudioManager
+                                        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                            .coerceAtLeast(1)
+                                        am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                            .toFloat() / max
+                                    }
                                 }
                                 if (dragging) {
                                     change.consume()
-                                    val frac = -dy / size.height * 1.4f
+                                    // یک ارتفاع کامل صفحه = کل بازه؛ حساسیت کمتر از قبل
+                                    // (1.4) تا حرکت کوچک، تغییر کوچک و قابل‌کنترل بدهد.
+                                    val frac = -(change.position.y - dragStartY) / size.height
                                     if (start.x < size.width / 2) {
                                         val win = activity?.window
                                         if (win != null) {
                                             val attrs = win.attributes
-                                            val cur = if (attrs.screenBrightness < 0) 0.5f
-                                                else attrs.screenBrightness
-                                            val next = (cur + frac).coerceIn(0.02f, 1f)
+                                            val next = (dragStartValue + frac).coerceIn(0.02f, 1f)
                                             attrs.screenBrightness = next
                                             win.attributes = attrs
                                             gestureHint = true to next
@@ -896,16 +912,15 @@ private fun PlayerScreenContent(req: PlayReq, onBack: () -> Unit, onEnded: () ->
                                             as AudioManager
                                         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                                             .coerceAtLeast(1)
-                                        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                                            .toFloat() / max
-                                        val next = (cur + frac).coerceIn(0f, 1f)
+                                        val next = (dragStartValue + frac).coerceIn(0f, 1f)
+                                        // گردکردن به نزدیک‌ترین پله صدا؛ برش قبلی حرکت ریز
+                                        // را می‌خورد و بعد ناگهان یک پله می‌پرید.
                                         am.setStreamVolume(AudioManager.STREAM_MUSIC,
-                                            (next * max).toInt(), 0)
+                                            kotlin.math.round(next * max).toInt(), 0)
                                         gestureHint = false to next
                                     }
                                     showControls()
                                 }
-                                lastY = change.position.y
                             }
                             if (!up || dragging) continue
                             val now = System.currentTimeMillis()
@@ -966,7 +981,7 @@ private fun PlayerScreenContent(req: PlayReq, onBack: () -> Unit, onEnded: () ->
                     Icon(if (isBrightness) Icons.Filled.BrightnessHigh else Icons.Filled.VolumeUp,
                         null, tint = Color.White)
                     Spacer(Modifier.width(10.dp))
-                    Box(Modifier.width(130.dp).height(5.dp).clip(RoundedCornerShape(3.dp))
+                    Box(Modifier.width(140.dp).height(7.dp).clip(RoundedCornerShape(4.dp))
                         .background(Color.White.copy(alpha = 0.3f))) {
                         Box(Modifier.fillMaxHeight().fillMaxWidth(value.coerceIn(0f, 1f))
                             .background(Silver))
