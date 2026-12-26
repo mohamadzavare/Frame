@@ -423,9 +423,9 @@ private fun ShareListBar(kind: String, listTitle: String, itemCount: Int) {
                 enabled = !busy && itemCount > 0,
                 modifier = Modifier.fillMaxWidth().height(46.dp),
                 shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Red),
+                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White),
             ) {
-                Text("ساختن لینک و اشتراک‌گذاری", fontFamily = Vazir,
+                Text("ساختن لینک و اشتراک‌گذاری", color = Color.White, fontFamily = Vazir,
                     fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         } else {
@@ -435,9 +435,9 @@ private fun ShareListBar(kind: String, listTitle: String, itemCount: Int) {
                     enabled = !busy,
                     modifier = Modifier.weight(1f).height(44.dp),
                     shape = RoundedCornerShape(13.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Red),
+                    colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White),
                 ) {
-                    Text("ارسال لینک", fontFamily = Vazir,
+                    Text("ارسال لینک", color = Color.White, fontFamily = Vazir,
                         fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                 }
                 OutlinedButton(
@@ -565,8 +565,6 @@ fun DownloadsScreen(playLocal: (DownloadEntry) -> Unit, open: (Movie) -> Unit,
                 Column(Modifier.weight(1f)) {
                     Text("کتابخانه", color = Color.White, fontFamily = Vazir,
                         fontWeight = FontWeight.Bold, fontSize = 30.sp)
-                    Text("دانلودها، لیست تماشا، علاقه‌مندی‌ها، پیگیری من و مشاهده‌ها",
-                        color = Silver, fontFamily = Vazir, fontSize = 14.sp)
                 }
                 Text("FRAME", color = Red, fontFamily = Vazir,
                     fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -716,7 +714,6 @@ fun DownloadsScreen(playLocal: (DownloadEntry) -> Unit, open: (Movie) -> Unit,
                 }
             }
             1 -> Column(Modifier.fillMaxSize()) {
-                ShareListBar(SharedLists.KIND_WATCH, "لیست تماشا", watchlist.size)
                 if (watchlist.isEmpty()) Box(Modifier.weight(1f)) {
                     DownloadsEmptyState(
                         Icons.Filled.Bookmark, "لیست تماشایت خالی است",

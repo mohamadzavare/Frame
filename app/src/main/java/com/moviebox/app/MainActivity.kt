@@ -1022,6 +1022,7 @@ fun HomeScreen(refresh: Int, open: (Movie) -> Unit,
     val heartFavorites = remember(refresh) { Library.heartFavorites(ctx) }
     var lastFetchAttempt by remember { mutableStateOf(0L) }
     var lastFetchIranMode by remember { mutableStateOf<Boolean?>(null) }
+    var homeFallbackShown by remember { mutableStateOf(false) }
     // تغییر حالت فیلترشکن روی خانه: فقط وقتی حالت عوض شده تازه‌سازی شود،
     // وگرنه هر برگشت به خانه شبکه را دوباره صدا می‌زند و لود جاری را می‌کشد.
     LaunchedEffect(refresh) {
@@ -1045,6 +1046,7 @@ fun HomeScreen(refresh: Int, open: (Movie) -> Unit,
         }
         lastFetchAttempt = System.currentTimeMillis()
         lastFetchIranMode = Api.iranMode
+        homeFallbackShown = false
         if (reloadTick > 0) reloading = true
         // ردیف‌های فعلی روی صفحه مبنای حفظ‌اند؛ تازه‌سازی خالی هیچ بخشی را پاک نمی‌کند.
         val previousRows = rows.ifEmpty { cached?.rows ?: emptyList() }
@@ -1109,7 +1111,7 @@ fun HomeScreen(refresh: Int, open: (Movie) -> Unit,
                     rows = merged
                     FrameCache.saveHome(ctx, merged.filter { it.second.isNotEmpty() },
                         "tmdb")
-                } else if (rows.isEmpty()) {
+                } else if (rows.isEmpty() && !homeFallbackShown) {
                     // هیچ داده‌ای نیامد؛ بخش ثابت انیمه با دکمه تلاش دوباره می‌ماند.
                     rows = mergeFixedHomeRows(emptyList(), previousRows)
                 }
@@ -1120,6 +1122,25 @@ fun HomeScreen(refresh: Int, open: (Movie) -> Unit,
         finally {
             loading = false
             reloading = false
+        }
+    }
+    // اگر بخش‌های خانه تا دو دقیقه از مسیر اصلی/دامنه نیامدند، خانه خالی
+    // نمی‌ماند: کاتالوگ دوم با همان پاک‌سازی خودمان (حذف غیرسینمایی‌ها و
+    // خلاصه/بازیگران تمیز در parseItem) تغذیه می‌شود، نه متن خام منبع.
+    LaunchedEffect(reloadTick) {
+        delay(120_000)
+        if (rows.any { it.second.isNotEmpty() }) return@LaunchedEffect
+        val fallback = withContext(Dispatchers.IO) {
+            runCatching { CCloud.catalogHome() }.getOrDefault(emptyList())
+        }.map { (title, movies) ->
+            title to movies.filterNot { CCloud.isJunk(it) }
+        }.filter { it.second.isNotEmpty() }
+        if (fallback.isNotEmpty() && rows.none { it.second.isNotEmpty() }) {
+            homeFallbackShown = true
+            rows = fallback
+            loading = false
+            reloading = false
+            FrameCache.saveHome(ctx, fallback, "iran")
         }
     }
     if (loading) {
