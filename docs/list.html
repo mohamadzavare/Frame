@@ -43,10 +43,7 @@ function titleLink(item){
   const raw=String(item.id||'');const num=raw.replace(/^tmdb/,'');
   const short=/^tmdb\d+$/.test(raw)?(item.isTv?'s':'m')+num:raw;
   if(!short)return '#';
-  let u='https://frameapp.cv/t.html?t='+encodeURIComponent(short)+'&n='+encodeURIComponent(item.title||'');
-  if(item.year>0)u+='&y='+item.year;
-  if(item.rating>0)u+='&r='+Number(item.rating).toFixed(1);
-  return u;
+  return 'https://frameapp.cv/t/'+encodeURIComponent(short);
 }
 async function load(){
   const id=new URLSearchParams(location.search).get('id')||'';

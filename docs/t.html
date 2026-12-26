@@ -106,7 +106,8 @@ footer{border-top:1px solid #1c1c20;padding:42px 0;color:var(--mut)}
 </div></div>
 <script>
 const q=new URLSearchParams(location.search);
-const id=q.get('t')||'',name=q.get('n')||'',year=q.get('y')||'',rate=q.get('r')||'';
+const pathId=(location.pathname.match(/^\/t\/([^/]+)\/?$/)||[])[1]||'';
+const id=q.get('t')||decodeURIComponent(pathId),name=q.get('n')||'',year=q.get('y')||'',rate=q.get('r')||'';
 if(name)document.getElementById('name').textContent=name;
 const meta=[year,rate?('امتیاز '+rate):''].filter(Boolean).join(' · ');
 if(meta)document.getElementById('meta').textContent=meta;

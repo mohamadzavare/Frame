@@ -20,7 +20,7 @@ async function load(){
     const genres=(d.genres||[]).map(g=>g.name).join(" · ");
     const runtime=d.runtime?fa(d.runtime)+" دقیقه":(d.number_of_seasons?fa(d.number_of_seasons)+" فصل"+(d.number_of_episodes?" · "+fa(d.number_of_episodes)+" قسمت":""):"");
     const cast=(credits.cast||[]).slice(0,18);
-    const shareUrl="https://frameapp.cv/title.html?id="+raw;
+    const shareUrl="https://frameapp.cv/t/"+encodeURIComponent(raw);
     const downloadUrl="https://frameapp.cv/download.html";
     main.innerHTML=`
     <div class="detailHero" ${t.backdrop?`style="background-image:url(${IMG}w1280${t.backdrop})"`:""}>
