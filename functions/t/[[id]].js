@@ -7,6 +7,7 @@ export async function onRequestGet({ request, env, params }) {
   // مسیر /t بدون شناسه، شکل هدایت‌شده لینک قدیمی t.html?t=... است؛
   // شناسه از کوئری خوانده می‌شود و همان صفحه واسط سرو می‌شود.
   const legacyId = new URL(request.url).searchParams.get("t") || "";
+  if (parts.length > 1) return new Response("Not found", { status: 404 });
   if (id && !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
     return new Response("Not found", { status: 404 });
   }
