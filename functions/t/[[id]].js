@@ -4,7 +4,13 @@
 export async function onRequestGet({ request, env, params }) {
   const parts = Array.isArray(params.id) ? params.id : [params.id];
   const id = parts.length === 1 ? String(parts[0] || "") : "";
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+  // مسیر /t بدون شناسه، شکل هدایت‌شده لینک قدیمی t.html?t=... است؛
+  // شناسه از کوئری خوانده می‌شود و همان صفحه واسط سرو می‌شود.
+  const legacyId = new URL(request.url).searchParams.get("t") || "";
+  if (id && !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+    return new Response("Not found", { status: 404 });
+  }
+  if (!id && legacyId && !/^[A-Za-z0-9_-]{1,64}$/.test(legacyId)) {
     return new Response("Not found", { status: 404 });
   }
   if (env?.ASSETS) {
@@ -19,7 +25,7 @@ export async function onRequestGet({ request, env, params }) {
     }
   }
   return Response.redirect(
-    new URL(`/t.html?t=${encodeURIComponent(id)}`, request.url).toString(),
+    new URL(`/t.html?t=${encodeURIComponent(id || legacyId)}`, request.url).toString(),
     302
   );
 }
